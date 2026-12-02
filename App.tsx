@@ -15,6 +15,7 @@ import FeedbackModal from './src/FeedbackModal';
 import { GROUPS, TOOLS, encodeValue, parseFieldValue, toolById, type Field, type Tool, type Units } from './src/tools';
 import { useDuo } from './src/duo';
 import AiAssist from './src/aiAssist';
+import { reviewOnOpen, reviewOnValue } from './src/review';
 
 type Screen = { kind: 'list' } | { kind: 'tool'; id: string } | { kind: 'job' } | { kind: 'about' };
 
@@ -45,6 +46,7 @@ function AppScreens() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    reviewOnOpen();
     if (!JOB_FILE) {
       setLoaded(true);
       return;
@@ -70,6 +72,11 @@ function AppScreens() {
     const payload: StoredJob = { lines: job };
     FileSystem.writeAsStringAsync(JOB_FILE, JSON.stringify(payload)).catch(() => {});
   }, [job, loaded]);
+
+  // 每往作业表加一行记一次价值事件；是否真弹评分由原生侧门槛决定
+  useEffect(() => {
+    if (job.length > 0) reviewOnValue();
+  }, [job.length]);
 
   const textFor = useCallback(
     (t: Tool, f: Field): string => {
